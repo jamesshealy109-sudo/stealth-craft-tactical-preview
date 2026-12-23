@@ -5,7 +5,6 @@
   const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
   const asset = name => window.previewImages?.[name] || `assets/products/${name}.webp`;
   const item = id => shop.products.find(p => p.id === id);
-  const storageKey = 'sct-cart-v1';
   const dialog = $('#panel');
   const content = $('#panel-body');
   const title = $('#panel-title');
@@ -15,8 +14,10 @@
   const drop = $('.shop-toggle');
   const shopLinks = $('#shop-links');
   let returnFocus;
-  let cart = {};
-  try { cart = shop.parseCart(localStorage.getItem(storageKey)); } catch { /* Session-only cart. */ }
+  // Demo state never leaves this tab. No store, submit, or payment endpoints.
+  const cart = [];
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, ch =>
+    ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 
   const photos = {
     'black-light': 'Black Kydex shell with brass eyelets and twin belt clips',
@@ -170,7 +171,6 @@
   function productView({id, recommendation}) {
     const p = item(id);
     const first = p.photos[0];
-    const full = cart[id] === 99;
     return {
       title: recommendation ? 'Your match' : 'Product details', size: 'wide',
       html: `<div class="product">
@@ -185,8 +185,8 @@
           <div class="product-amount">$${p.price}</div>
           <p>${p.description}</p>
           <p><strong>Colors</strong> · ${p.colors}</p>
-          <p class="aside">Send specs with your order number after checkout. <button class="inline" data-view="contact">Check fit first</button> if unsure.</p>
-          <button class="btn gold" data-add="${id}" ${full?'disabled':''}>${full?'Cart limit reached':'Add to cart'} ${icon('bag')}</button>
+          <p class="aside">Choose your fit and finish before checkout. Each piece gets its own set of instructions.</p>
+          <button class="btn gold" data-design="${id}">Customize yours ${icon('arrow')}</button>
         </div></div>`,
     };
   }
@@ -226,119 +226,269 @@
   }
 
   function updateCount() {
-    const quantity = Object.values(cart).reduce((a,b) => a+b,0);
+    const quantity = cart.reduce((total,line) => total + line.quantity,0);
     $('#count').textContent = quantity;
-    $('.bag').setAttribute('aria-label', `Open cart, ${quantity} ${quantity === 1 ? 'item' : 'items'}`);
+    $('.bag').setAttribute('aria-label', `Open cart, ${quantity} ${quantity===1?'item':'items'}`);
   }
-  function setQuantity(id, quantity) {
-    if (!item(id) || quantity < 0 || quantity > 99) return;
-    if (quantity) cart[id] = quantity;
-    else delete cart[id];
-    try { localStorage.setItem(storageKey,JSON.stringify(cart)); } catch { /* Private browsing. */ }
+
+  const form = $('#custom');
+  const kinds = {standard:'Standard holster',equipped:'Holster with attachments',combo:'Holster + mag holder',holder:'Mag holder'};
+  const finishes = {black:'Black',coyote:'Coyote brown','two-tone':'Two-tone',custom:'Custom colors',pattern:'Pattern request'};
+  const piece = line => shop.productFor(line.kind,line.finish);
+  const fresh = () => ({kind:'standard',model:'',carry:'',attachments:'',magazine:'',finish:'black',primary:'',secondary:'',notes:'',quantity:1});
+  let draft = fresh();
+  let step = 0;
+  let editing = -1;
+
+  function specs(line) {
+    const rows = [
+      ['Model',line.model], ['Carry',line.carry], ['Attachments',line.attachments],
+      ['Magazine',line.magazine], ['Finish',shop.finishLabel(line)], ['Notes',line.notes],
+    ];
+    return `<dl class="specs">${rows.filter(([,v])=>v).map(([k,v]) =>
+      `<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>`;
+  }
+
+  function field(key, label, placeholder, required=true) {
+    return `<label>${label}<input name="${key}" maxlength="120" ${required?'required':''} value="${escape(draft[key])}" placeholder="${placeholder}"></label>`;
+  }
+  function radio(key, value, text, extra='') {
+    const checked = draft[key] === value ? 'checked' : '';
+    return `<label class="pick"><input type="radio" name="${key}" value="${value}" required ${checked}>
+      <span>${extra}${text}</span></label>`;
+  }
+
+  function fitFields() {
+    const {kind} = draft;
+    return `<div class="build-heading"><h3>Choose your fit</h3><button type="button" id="example" class="inline">Use sample details</button></div>
+      <label>What are we making?
+        <select name="kind">${Object.entries(kinds).map(([id,label]) =>
+           `<option value="${id}" ${kind===id?'selected':''}>${label} · From $${shop.productFor(id,'black').price}</option>`).join('')}</select>
+      </label>
+      ${kind==='holder'?'':field('model','Firearm make and model','Include the exact model and generation')}
+      ${kind==='equipped'||kind==='combo'?field('attachments',kind==='combo'?'Attachments (optional)':'Attachments','Light, optic, or other accessory model',kind!=='combo'):''}
+      ${kind==='combo'||kind==='holder'?field('magazine','Magazine make and model','Exact magazine details'):''}
+      ${kind==='holder'?'':`<fieldset><legend>Carry style</legend><div class="carry">
+        ${radio('carry','IWB','Inside waistband','<b>IWB</b>')}
+        ${radio('carry','OWB','Outside waistband','<b>OWB</b>')}
+      </div></fieldset>`}
+      <p class="form-note">Preview only. Try sample details or use your own. Nothing is saved after a refresh.</p>`;
+  }
+  function finishFields() {
+    const custom = draft.finish === 'custom';
+    const pattern = draft.finish === 'pattern';
+    const extra = shop.productFor(draft.kind,'custom').price-shop.productFor(draft.kind,'black').price;
+    return `<div class="build-heading"><h3>Choose your finish</h3></div>
+      <fieldset><legend class="sr">Finish</legend><div class="swatches">
+        ${Object.entries(finishes).map(([id,label])=>radio('finish',id,label+(id==='custom'&&extra?' +$'+extra:''),`<i class="chip ${id}"></i>`)).join('')}
+      </div></fieldset>
+      ${pattern ? '<p class="form-note">Tell us about the pattern. The maker would confirm the design and quote a final price before payment.</p>':''}
+      ${custom ? `<div class="duo">${field('primary','First color','Describe a color')}${field('secondary','Second color (optional)','Another color',false)}</div>` : ''}
+      ${pattern ? field('primary','Pattern and colors','Describe your idea in a few words') : ''}
+      <label>Notes for the maker (optional)<textarea name="notes" rows="2" maxlength="360" placeholder="Which little details would make it yours?">${escape(draft.notes)}</textarea></label>`;
+  }
+  function review() {
+    return `<div class="build-heading"><h3>Review your piece</h3></div>
+      ${specs(draft)}
+      <p class="form-note">${draft.finish==='pattern'?'The starting price is an estimate. Your design needs a quote.':'Check the model and finish. These details would go straight to the maker with your order.'}</p>`;
+  }
+
+  function drawBuild(focus) {
+    const product = piece(draft);
+    const picture = $('#build-picture');
+    const pictureName = draft.kind === 'holder' || draft.kind === 'combo' ? 'holders' : draft.kind;
+    picture.src = $('.category[data-shop="'+pictureName+'"] img').src;
+    picture.alt = kinds[draft.kind]+' category example. Actual finish varies.';
+    $('#build-price').textContent = (draft.finish==='pattern'?'From ':'')+'$'+product.price;
+    $('#build-name').textContent = kinds[draft.kind];
+    $('.build-cap .eyebrow').textContent = step === 0 ? 'Made to order' : 'Example · Finish may vary';
+    document.querySelectorAll('.progress span').forEach((el,i)=>{
+      if (step === i) el.setAttribute('aria-current','step');
+      else el.removeAttribute('aria-current');
+    });
+    form.innerHTML = [fitFields,finishFields,review][step]() + `
+      <div class="build-actions">
+        ${step ? '<button type="button" class="btn outline" id="previous">Back</button>':''}
+        <button type="submit" class="btn gold">${step === 0 ? 'Choose finish' : step === 1 ? 'Review build' : editing>=0 ? 'Update cart' : 'Add to cart'} ${icon(step===2?'bag':'arrow')}</button>
+      </div>
+      ${editing>=0?'<button class="secondary" type="button" id="cancel-edit">Cancel changes</button>':''}`;
+    if (focus) {
+      const heading = $('.build-heading h3');
+      heading.tabIndex=-1;
+      heading.focus({preventScroll:true});
+      const target = matchMedia('(max-width:740px)').matches && step>0 ? $('.build-frame') : $('#build');
+      target.scrollIntoView({block:'start'});
+    }
+  }
+  function editLine(index, id) {
+    editing=index;
+    draft = index>=0 ? {...cart[index]} : fresh();
+    if (id) {
+      draft.kind = id.replace('-color','');
+      draft.finish = id.endsWith('-color') ? 'custom' : 'black';
+    }
+    step=0;
+    if (dialog.open) {
+      returnFocus=null;
+      dialog.close();
+    }
+    drawBuild(true);
+  }
+  form.addEventListener('input', e => {
+    const el=e.target;
+    if (el.name) draft[el.name]=el.value;
+    if (el.tagName==='INPUT' && el.required && el.type==='text')
+      el.setCustomValidity(el.value.trim() ? '' : 'Enter a value.');
+  });
+  form.addEventListener('change', e => {
+    const {name,value}=e.target;
+    if (!['kind','finish'].includes(name)) return;
+    draft[name]=value;
+    if (name==='finish') draft.primary=draft.secondary='';
+    drawBuild(false);
+    const target = name==='kind' ? form.elements.kind : $('input[name=finish]:checked', form);
+    target.focus({preventScroll:true});
+  });
+  form.addEventListener('click',e=>{
+    const id=e.target.closest('button')?.id;
+    if (id==='example') {
+      if (draft.kind!=='holder') { draft.model='Sample compact · Model A'; draft.carry='IWB'; }
+      if (draft.kind==='equipped') draft.attachments='Sample optic';
+      if (draft.kind==='holder'||draft.kind==='combo') draft.magazine='Sample magazine · Model A';
+      drawBuild(false);
+      $('#example').focus({preventScroll:true});
+    }
+    if (id==='previous') { step--; drawBuild(true); }
+    if (id==='cancel-edit') { draft=fresh(); step=0; editing=-1; drawBuild(false); openView('cart'); }
+  });
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    for (const el of form.querySelectorAll('input[required]:not([type=radio])')) {
+      if (!el.value.trim()) {
+        el.setCustomValidity('Enter a value.');
+        el.reportValidity();
+        return;
+      }
+    }
+    if (step===0) { step=1; drawBuild(true); return; }
+    const line=shop.normalize(draft);
+    if (!line) { $('.build-heading h3').textContent='Check your details'; return; }
+    if (step===1) { draft=line; step=2; drawBuild(true); return; }
+    if (editing>=0) cart[editing]=line;
+    else cart.push(line);
     updateCount();
-  }
+    editing=-1;
+    draft=fresh();
+    step=0;
+    drawBuild(false);
+    openView('cart');
+    returnFocus=$('.bag');
+  });
+
   function cartView() {
-    if (!shop.lines(cart).length) return {
-      title:'Your cart', size:'cart',
-      html:`<h3>Your cart is empty.</h3><p>Browse the collection or use the fit guide to get started.</p>
-        <button class="btn gold" data-shop="all">Shop all gear ${icon('arrow')}</button>
-        <button class="secondary" data-view="finder">Find your fit</button>`,
+    if (!cart.length) return {
+      title:'Your cart',size:'cart',
+      html:`<h3>Your cart is empty.</h3><p>Start with the fit and make the finish your own.</p>
+        <button class="btn gold" data-design="standard">Build your holster ${icon('arrow')}</button>
+        <button class="secondary" data-shop="all">Shop all gear</button>`,
     };
+    const quote=cart.some(l=>l.finish==='pattern');
     return {
-      title:'Your cart', size:'cart',
-      html:shop.lines(cart).map(p => `
+      title:'Your cart',size:'cart',
+      html:cart.map((line,i)=>`
         <div class="cart-line">
-          <img src="${asset(p.photos[0])}" alt="">
+          <img src="${asset(piece(line).photos[0])}" alt="">
           <div>
-            <button class="line-name" data-product="${p.id}">${p.name}</button>
+            <button class="line-name" data-edit="${i}">${piece(line).name}</button>
+            <p class="line-details">${escape([line.model || line.magazine,line.carry,shop.finishLabel(line)].filter(Boolean).join(' · '))}</p>
             <div class="adjust">
               <div class="stepper">
-                <button class="icon-btn" aria-label="Decrease quantity of ${p.name}" data-change="-1" data-id="${p.id}" ${cart[p.id]===1?'disabled':''}>${icon('minus')}</button>
-                <span>${cart[p.id]}</span>
-                <button class="icon-btn" aria-label="Increase quantity of ${p.name}" data-change="1" data-id="${p.id}" ${cart[p.id]===99?'disabled':''}>${icon('plus')}</button>
+                <button class="icon-btn" aria-label="Decrease item ${i+1}" data-change="-1" data-id="${i}" ${line.quantity===1?'disabled':''}>${icon('minus')}</button>
+                <span>${line.quantity}</span>
+                <button class="icon-btn" aria-label="Increase item ${i+1}" data-change="1" data-id="${i}" ${line.quantity===99?'disabled':''}>${icon('plus')}</button>
               </div>
-              <button class="remove" data-change="0" data-id="${p.id}" aria-label="Remove ${p.name}">Remove</button>
+              <button class="remove" data-edit="${i}">Edit</button>
+              <button class="remove" data-change="0" data-id="${i}">Remove</button>
             </div>
           </div>
-          <span class="line-total">$${p.price*cart[p.id]}</span>
-        </div>`).join('') + `
-        <div class="subtotal" aria-live="polite">Subtotal <span>$${shop.subtotal(cart)} USD</span></div>
-        <p class="aside"><strong>Design preview</strong><br>You can try the cart and review the order details. Payments and order submission are disabled.</p>
-        <button class="btn gold" disabled>Checkout · Preview only</button>
-        <button class="secondary" data-view="details">Prepare order details</button>
-        <button class="secondary" data-shop="all">Continue shopping</button>`,
+          <span class="line-total">$${shop.subtotal([line])}</span>
+        </div>`).join('') +
+        `<div class="subtotal" aria-live="polite">${quote?'Starting estimate':'Subtotal'} <span>$${shop.subtotal(cart)} USD</span></div>
+         <p class="aside">${quote?'A pattern needs a quote. The maker would confirm the price for this order before requesting payment.':'Each piece includes your fit and finish. This preview uses sample payment and delivery details.'}</p>
+         <button class="btn gold" data-view="checkout">${quote?'Review request':'Preview checkout'} ${icon('arrow')}</button>
+         <button class="secondary" data-design="standard">Build another piece</button>
+         <button class="secondary" data-shop="all">Continue shopping</button>`,
     };
   }
 
+  function summary(print=false) {
+    return cart.map((line,i)=>`<article class="order-line">
+      <div class="order-heading">
+        <strong>${line.quantity} × ${piece(line).name}</strong><b>$${shop.subtotal([line])}</b>
+      </div>
+      ${specs(line)}
+      ${print?'':`<button class="inline" data-edit="${i}">Edit piece</button>`}
+    </article>`).join('');
+  }
+
+  function checkout() {
+    const quote=cart.some(l=>l.finish==='pattern');
+    return {
+      title:quote?'Request preview':'Checkout preview', size:'wide checkout',
+      html:`<div class="checkout-grid">
+        <section>
+          <div class="eyebrow">Stealth Craft Tactical</div>
+          <h3>${quote?'Starting estimate':'Order subtotal'}</h3>
+          <div class="total">$${shop.subtotal(cart)}<span>.00 USD</span></div>
+          <p>Shipping and tax excluded from this preview.</p>
+          ${summary()}
+        </section>
+        <section class="pay">
+          <span class="demo-tag">${quote?'Maker review':'Stripe Checkout'} · Demo</span>
+          <h3>${quote?'Review with the maker':'Contact & delivery'}</h3>
+          <div class="mock-field">alex@example.com</div>
+          <div class="mock-field">Alex Sample<br>Columbia, SC · United States</div>
+          ${quote?`<p>We’d check the requested pattern and confirm a price with you before taking payment.</p>`:`
+            <h3>Payment method</h3>
+            <div class="mock-field mock-card"><b>VISA</b> •••• 4242 <span>Sample</span></div>
+            <p>In the live store, Stripe would collect your payment here. Your fit and finish would stay with the shop.</p>`}
+          <button class="btn" data-view="confirmation">${quote?'Preview quote request':'Preview confirmation'} ${icon('arrow')}</button>
+          <p class="fine">Sample details only. No charge or order will be made.</p>
+        </section>
+      </div>`,
+    };
+  }
+
+  function confirmation() {
+    const quote=cart.some(l=>l.finish==='pattern');
+    return {title:'Preview only',html:`<div class="receipt">
+      <svg class="palm" aria-hidden="true"><use href="#palmetto"/></svg>
+      <h3>${quote?'Pattern request':'Sample order'} #SC-DEMO</h3>
+      <p>${quote?'The maker would review your pattern and follow up with a price.':'After payment, you’d get a confirmation and the maker would receive the details for each piece.'}</p>
+      <p class="aside">This is a walkthrough. Nothing was charged, submitted, or emailed.</p>
+      <button class="btn gold" data-view="worksheet">View maker’s work order ${icon('arrow')}</button>
+      <button class="secondary" data-finish>Finish preview</button></div>`};
+  }
+  function worksheet() {
+    const quote=cart.some(l=>l.finish==='pattern');
+    return {title:'Maker’s work order',html:`<div class="work-order">
+      <div class="eyebrow">Shop copy · Demonstration</div>
+      <h3>SC-DEMO &nbsp; / &nbsp; ${quote?'Quote needed':'Sample build sheet'}</h3>
+      <p>Alex Sample · Columbia, SC</p>
+      ${summary(true)}
+      <div class="subtotal">${quote?'Estimated base':'Merchandise'}<span>$${shop.subtotal(cart)}</span></div>
+      <p class="aside">Preview only. No order has been sent to the workshop.</p>
+      <button class="btn gold" data-finish>Finish preview</button>
+    </div>`};
+  }
   function contactView() {
-    return {
-      title:'Contact the shop',
-      html:`<h3>Have a question about a build?</h3>
-        <p>For a fit check, include the make and model of your firearm and any attachments. For help with an existing order, include the order number.</p>
-        <p class="aside">This preview does not send messages to the shop.</p>
-        <a class="btn outline" href="https://www.facebook.com/profile.php?id=61597114905255" target="_blank" rel="noopener">${icon('facebook')} Visit Facebook</a>
-        <button class="secondary" data-view="details">Prepare order details</button>`,
-    };
+    return {title:'Talk to the maker',html:`
+      <div class="eyebrow">South Carolina, USA</div>
+      <h3>Have a custom idea?</h3>
+      <p>For a fit question, include your exact model and accessories. For a pattern, tell us which colors and details you have in mind.</p>
+      <a class="btn gold" href="https://www.facebook.com/profile.php?id=61597114905255" target="_blank" rel="noopener">${icon('facebook')} Visit Facebook</a>
+      <button class="secondary" data-design="standard">Try the builder</button>`};
   }
-
-  function detailsView() {
-    return {
-      title:'Order details',
-      html:`<p>Try the form with sample details. This preview prepares a message on your device without sending anything to the shop.</p>
-        <form id="specs" autocomplete="off">
-          <label>Order number<input name="order" required maxlength="80" placeholder="From your confirmation email"></label>
-          <label>Firearm or magazine make and model<input name="model" required maxlength="150" placeholder="Exact make, model, and generation"></label>
-          <label>Carry style<select name="carry" required><option value="">Select one</option><option>Inside the waistband (IWB)</option><option>Outside the waistband (OWB)</option><option>Mag holder only</option></select></label>
-          <label>Attachments, if any<input name="attachments" maxlength="180" placeholder="List the make and model of each"></label>
-          <label>Color or colors<input name="colors" required maxlength="100" placeholder="Up to two colors"></label>
-          <label>Additional items or notes<textarea rows="2" name="extra" maxlength="1000" placeholder="Include specs for any additional items"></textarea></label>
-          <button type="submit" class="btn gold">Prepare message ${icon('arrow')}</button>
-        </form>
-        <div id="prepared" hidden>
-          <label>Review your message<textarea id="message" rows="8" spellcheck="false"></textarea></label>
-          <button id="copy" class="btn outline">Copy message</button>
-          <p id="copy-status" role="status" class="success"></p>
-          <button class="secondary" id="edit">Edit details</button>
-        </div>`,
-      mount() {
-        const form = $('#specs');
-        const ready = $('#prepared');
-        const message = $('#message');
-        const status = $('#copy-status');
-        form.onsubmit = e => {
-          e.preventDefault();
-          const data = new FormData(form);
-          const get = key => data.get(key).trim();
-          message.value = [
-            'Stealth Craft Tactical order ' + get('order'),
-            'Make and model: ' + get('model'), 'Carry: ' + get('carry'),
-            'Attachments: ' + (get('attachments') || 'None'), 'Colors: ' + get('colors'), get('extra'),
-          ].filter(Boolean).join('\n');
-          ready.hidden = false;
-          form.hidden = true;
-          status.textContent = '';
-          dialog.scrollTop = 0;
-          message.focus();
-        };
-        $('#edit').onclick = () => {
-          ready.hidden = true;
-          form.hidden = false;
-          form.elements.order.focus();
-        };
-        message.oninput = () => { status.textContent = ''; };
-        $('#copy').onclick = async () => {
-          message.select();
-          try {
-            await navigator.clipboard.writeText(message.value);
-            status.textContent = 'Preview copied. Nothing was sent.';
-          } catch {
-            status.textContent = 'The message is selected. Use your device’s Copy command.';
-          }
-        };
-      },
-    };
-  }
-
   function galleryView(data) {
     const name = gallery[data.i];
     return {
@@ -354,7 +504,7 @@
   const views = {
     catalog, search: data => catalog(Object.assign(data, {search:true})),
     product:productView, cart:cartView, finder, contact:contactView,
-    details:detailsView, gallery:galleryView,
+    checkout, confirmation, worksheet, gallery:galleryView,
   };
   function movePhoto(delta) {
     const active = stack.at(-1);
@@ -388,23 +538,47 @@
       img.src = asset(d.photo);
       img.alt = photos[d.photo];
       content.querySelectorAll('[data-photo]').forEach(b => b.setAttribute('aria-pressed', b === btn));
-    } else if (d.add) {
-      setQuantity(d.add,(cart[d.add] || 0)+1);
-      openView('cart',{},true);
+    } else if (d.design) {
+      editLine(-1,d.design);
+    } else if (d.edit !== undefined) {
+      editLine(Number(d.edit));
+    } else if (d.finish !== undefined) {
+      cart.length=0;
+      updateCount();
+      editLine(-1);
     } else if (d.change) {
+      const i = Number(d.id);
       const delta = Number(d.change);
-      setQuantity(d.id,delta ? cart[d.id]+delta : 0);
+      if (delta) cart[i].quantity+=delta;
+      else {
+        if (editing===i) { editing=-1; step=0; draft=fresh(); drawBuild(false); }
+        if (editing>i) editing--;
+        cart.splice(i,1);
+      }
+      if (editing===i && delta) draft.quantity=cart[i].quantity;
+      updateCount();
       render(stack.at(-1),{keepFocus:true});
-      const focus = $(`[data-change="${delta}"][data-id="${d.id}"]:enabled`) || $(`[data-id="${d.id}"]:enabled`) || $('.remove') || title;
+      const focus = $(`[data-change="${delta}"][data-id="${i}"]:enabled`) || $(`[data-id="${i}"]:enabled`) || $('.remove') || title;
       focus.focus({preventScroll:true});
     }
   });
-
-  window.addEventListener('storage', e => {
-    if (e.key !== storageKey && e.key !== null) return;
-    cart = shop.parseCart(e.newValue);
-    updateCount();
-    if (stack.at(-1)?.type === 'cart') render(stack.at(-1));
-  });
+  drawBuild(false);
   updateCount();
+  // Direct walkthrough links only contain the view name, never a shopper’s details.
+  function openSample() {
+    if (!['#checkout-demo','#work-order-demo'].includes(location.hash)) return;
+    if (!cart.length) {
+      cart.push(shop.normalize({...fresh(),model:'Sample compact · Model A',carry:'IWB',
+        finish:'custom',primary:'Midnight blue',secondary:'Coyote brown',notes:'Coyote brown on the outside.'}));
+      updateCount();
+    }
+    openView(location.hash === '#work-order-demo' ? 'worksheet' : 'checkout');
+  }
+  window.addEventListener('hashchange', () => {
+    if (dialog.open) {
+      dialog.addEventListener('close',openSample,{once:true});
+      dialog.close();
+    } else openSample();
+  });
+  openSample();
 })();
