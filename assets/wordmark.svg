@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 343 45">
+ <title>Stealth Craft Tactical</title>
+ <g fill="#f7f6ef" fill-rule="evenodd">
+ <path id="s" d="M4 0h25l-5 5H7v4h15l4 4v6l-4 4H0l5-5h14v-4H6l-4-4V3Z"/>
+ <path id="t" d="M31 0h26l-5 5h-6v18h-7V5h-8Z"/>
+ <path d="M58 0h24l-5 5H65v4h12l-5 5h-7v4h11l5 5H58Z"/>
+ <path id="a" d="M83 23 97 0h7l14 23H97l3-5h7l-7-11-9 16Z"/>
+ <path d="M121 0h7v18h8l5 5h-20Z"/>
+ <use href="#t" x="105"/>
+ <path d="M164 0h7v9h12V0h7v23h-7v-9h-12v9h-7Z"/>
+ <path d="M210 0h22l-5 5h-15v13h15l5 5h-22l-5-5V5ZM234 0h22l4 4v7l-5 4h-2l8 8h-9l-11-11v11h-7Zm7 5v5h12V5Z"/>
+ <use href="#a" x="179"/>
+ <path d="M299 0h24l-5 5h-12v5h11l-5 5h-6v8h-7Z"/>
+ <path d="M326 0h17l-5 5h-4v18h-7V5h-6Z"/>
+ </g>
+ <g fill="#d5b07c">
+ <path d="m0 38 60-1.5v3zm343 0-60-1.5v3z"/>
+ <path id="lt" d="M70 31h16v3h-6v11h-4V34h-6Z"/>
+ <path id="la" d="M97 45l8-14h4l8 14h-4l-2-3h-8l-2 3zm8-6h5l-3-5Z" fill-rule="evenodd"/>
+ <path id="lc" d="M135 31h10l3 3v2h-4v-2h-9v8h9v-2h4v2l-3 3h-11l-3-3v-8Z"/>
+ <use href="#lt" x="93"/><path d="M195 31h4v14h-4Z"/>
+ <use href="#lc" x="84"/><use href="#la" x="142"/>
+ <path d="M266 31h4v11h9v3h-13Z"/>
+ </g>
+</svg>
