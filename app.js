@@ -4,7 +4,8 @@
   const $ = (s, root = document) => root.querySelector(s);
   const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
   const asset = name => window.previewImages?.[name] || `assets/products/${name}.webp`;
-  const item = id => shop.products.find(p => p.id === id);
+  const catalogItems = [...shop.products, ...shop.shirts];
+  const item = id => catalogItems.find(p => p.id === id);
   const dialog = $('#panel');
   const content = $('#panel-body');
   const title = $('#panel-title');
@@ -115,33 +116,79 @@
     if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
   });
 
-  const filters = {all:'All gear',standard:'Standard',equipped:'With attachments',holders:'Mag holders & combos'};
+  // The art layer uses the maker's actual files. The first source is a front/back poster.
+  function shirtExample(p) {
+    return `<span class="tee-scene ${p.id}" aria-hidden="true"><img class="tee-print" loading="lazy" src="${asset(p.id)}" alt=""></span>`;
+  }
+  $('#shirt-list').innerHTML = shop.shirts.map(p => `
+    <button class="shirt-card" data-product="${p.id}">
+      ${shirtExample(p)}
+      <span class="shirt-caption">
+        <strong>${p.name}</strong><span class="text-link">View design ${icon('arrow')}</span>
+      </span>
+    </button>`).join('');
+
+  function shirtDetail(p) {
+    const label = p.id === 'night-ops' ? 'View front & back' : 'View original artwork';
+    return {
+      title:'Graphic T-shirts', size:'wide',
+      html:`<div class="product tee-detail">
+        <button class="tee-zoom" data-art="${p.id}" aria-label="${label}">${shirtExample(p)}${icon('plus')}</button>
+        <div class="product-info">
+          <span class="eyebrow">Design preview</span>
+          <h3>${p.name}</h3>
+          <p>${p.description}</p>
+          <p class="aside">Mockup shown on black. Final print placement, sizes, pricing, and availability are pending.</p>
+          <button class="btn gold" data-art="${p.id}">${label} ${icon('plus')}</button>
+          <button class="secondary" data-shop="shirts">Browse all T-shirts</button>
+        </div>
+      </div>`,
+    };
+  }
+  function artwork({id}) {
+    const p = item(id);
+    return {title:p.name, size:'wide artwork', html:`<img class="original-art" src="${asset(id)}" alt="${p.alt}">`};
+  }
+
+  const filters = {all:'All gear',standard:'Standard',equipped:'With attachments',holders:'Mag holders & combos',shirts:'T-shirts'};
   function catalog(data) {
     return {
       title: data.search ? 'Search gear' : 'Shop all gear',
       size: 'wide',
       focus: data.search ? '#query' : undefined,
-      html: (data.search ? `<label class="search-input">${icon('search')}<input id="query" type="search" autocomplete="off" aria-label="Search gear" placeholder="Try holster, optic, mag, or color"></label>` :
+      html: (data.search ? `<label class="search-input">${icon('search')}<input id="query" type="search" autocomplete="off" aria-label="Search gear" placeholder="Try holster, mag holder, or T-shirt"></label>` :
         `<div class="filters" role="group" aria-label="Filter products">${Object.entries(filters).map(([id,label]) =>
           `<button data-filter="${id}" aria-pressed="${data.filter === id}">${label}</button>`).join('')}</div>`) +
-        '<div class="list" id="results" aria-live="polite"></div><button class="secondary" data-view="finder">Need help choosing? Find your fit</button>',
+        '<div class="list" id="results" aria-live="polite"></div><button id="fit-help" class="secondary" data-view="finder">Need help choosing? Find your fit</button>',
       mount() {
         function updateResults() {
           const words = (data.query || '').toLowerCase()
             .replace(/\b(?:no|without) (?:attachments?|furniture|accessories)\b/g, 'standard')
             .replace(/\bmag holders?\b/g, 'mag holder')
+            .replace(/\bt[\s-]?shirts?\b/g, 'shirt')
             .trim().split(/\s+/);
-          const matches = shop.products.filter(p => {
+          const matches = catalogItems.filter(p => {
             if (!data.search) return data.filter === 'all' || data.filter === p.category;
-            const terms = [p.name,p.colors,p.price,filters[p.category],
+            const terms = (p.category === 'shirts' ?
+              [p.name, p.description, p.alt, 'shirt t-shirt tee tees apparel graphic black'] :
+              [p.name,p.colors,p.price,filters[p.category],
               ...p.photos.map(n => photos[n]), p.id === 'holder' ? '' : 'iwb owb kydex holsters',
               p.category === 'equipped' ? 'optic light accessories furniture' : '',
               p.category === 'holders' ? 'magazine carrier' : '',
-              p.category === 'standard' ? 'plain' : ''].join(' ').toLowerCase();
+              p.category === 'standard' ? 'plain' : '']).join(' ').toLowerCase();
             return words.every(word => terms.includes(word) ||
               (word.length > 3 && word.endsWith('s') && terms.includes(word.slice(0, -1))));
           });
-          $('#results').innerHTML = matches.length ? matches.map(p => `
+          $('#fit-help').hidden = !matches.some(p=>p.category!=='shirts');
+          $('#results').innerHTML = matches.length ? matches.map(p => p.category==='shirts' ? `
+            <button class="listing shirt-listing" data-product="${p.id}">
+              ${shirtExample(p)}
+              <span class="listing-info">
+                <strong>${p.name}</strong>
+                <span class="finish">Design preview</span>
+                <span class="price">View design ${icon('arrow')}</span>
+              </span>
+            </button>` : `
             <button class="listing" data-product="${p.id}">
               <img src="${asset(p.photos[0])}" alt="${photos[p.photos[0]]}">
               <span class="listing-info">
@@ -170,6 +217,7 @@
 
   function productView({id, recommendation}) {
     const p = item(id);
+    if (p.category === 'shirts') return shirtDetail(p);
     const first = p.photos[0];
     return {
       title: recommendation ? 'Your match' : 'Product details', size: 'wide',
@@ -235,15 +283,16 @@
   const kinds = {standard:'Standard holster',equipped:'Holster with attachments',combo:'Holster + mag holder',holder:'Mag holder'};
   const finishes = {black:'Black',coyote:'Coyote brown','two-tone':'Two-tone',custom:'Custom colors',pattern:'Pattern request'};
   const piece = line => shop.productFor(line.kind,line.finish);
-  const fresh = () => ({kind:'standard',model:'',carry:'',attachments:'',magazine:'',finish:'black',primary:'',secondary:'',notes:'',quantity:1});
+  const fresh = () => ({kind:'standard',model:'',carry:'',draw:'',furniture:'no',attachments:'',magazine:'',finish:'black',primary:'',secondary:'',notes:'',quantity:1});
   let draft = fresh();
   let step = 0;
   let editing = -1;
 
   function specs(line) {
     const rows = [
-      ['Model',line.model], ['Carry',line.carry], ['Attachments',line.attachments],
-      ['Magazine',line.magazine], ['Finish',shop.finishLabel(line)], ['Notes',line.notes],
+      ['Exact model',line.model], ['Carry',line.carry], ['Draw',line.draw && line.draw+' hand'],
+      ['Furniture',line.kind==='holder'?'':line.attachments || 'None'],
+      ['Magazine',line.magazine], ['Kydex color',shop.finishLabel(line)], ['Notes',line.notes],
     ];
     return `<dl class="specs">${rows.filter(([,v])=>v).map(([k,v]) =>
       `<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>`;
@@ -260,26 +309,37 @@
 
   function fitFields() {
     const {kind} = draft;
+    const base = kind === 'equipped' ? 'standard' : kind;
+    const types = {standard:'Holster', combo:kinds.combo, holder:kinds.holder};
+    const furnitureCost = shop.productFor('equipped',draft.finish).price - shop.productFor('standard',draft.finish).price;
     return `<div class="build-heading"><h3>Choose your fit</h3><button type="button" id="example" class="inline">Use sample details</button></div>
       <label>What are we making?
-        <select name="kind">${Object.entries(kinds).map(([id,label]) =>
-           `<option value="${id}" ${kind===id?'selected':''}>${label} · From $${shop.productFor(id,'black').price}</option>`).join('')}</select>
+        <select name="kind">${Object.entries(types).map(([id,label]) =>
+           `<option value="${id}" ${base===id?'selected':''}>${label} · From $${shop.productFor(id,'black').price}</option>`).join('')}</select>
       </label>
-      ${kind==='holder'?'':field('model','Firearm make and model','Include the exact model and generation')}
-      ${kind==='equipped'||kind==='combo'?field('attachments',kind==='combo'?'Attachments (optional)':'Attachments','Light, optic, or other accessory model',kind!=='combo'):''}
+      ${kind==='holder'?'':field('model','Exact firearm model','Make, model, and generation')}
       ${kind==='combo'||kind==='holder'?field('magazine','Magazine make and model','Exact magazine details'):''}
       ${kind==='holder'?'':`<fieldset><legend>Carry style</legend><div class="carry">
         ${radio('carry','IWB','Inside waistband','<b>IWB</b>')}
         ${radio('carry','OWB','Outside waistband','<b>OWB</b>')}
-      </div></fieldset>`}
-      <p class="form-note">Preview only. Try sample details or use your own. Nothing is saved after a refresh.</p>`;
+      </div></fieldset>
+      <fieldset><legend>Draw hand</legend><div class="carry">
+        ${radio('draw','Left','Left hand')}
+        ${radio('draw','Right','Right hand')}
+      </div></fieldset>
+      <fieldset><legend>Furniture <span>(attachments)</span></legend><div class="carry">
+        ${radio('furniture','no','None')}
+        ${radio('furniture','yes',kind==='combo'?'Add furniture':'Add furniture +$'+furnitureCost)}
+      </div></fieldset>
+      ${draft.furniture==='yes'?field('attachments','Furniture make and model','List each light, optic, or other attachment'):''}`}
+      <p class="form-note">Preview only. Refreshing clears your details.</p>`;
   }
   function finishFields() {
     const custom = draft.finish === 'custom';
     const pattern = draft.finish === 'pattern';
     const extra = shop.productFor(draft.kind,'custom').price-shop.productFor(draft.kind,'black').price;
-    return `<div class="build-heading"><h3>Choose your finish</h3></div>
-      <fieldset><legend class="sr">Finish</legend><div class="swatches">
+    return `<div class="build-heading"><h3>Choose your Kydex color</h3></div>
+      <fieldset><legend class="sr">Kydex color</legend><div class="swatches">
         ${Object.entries(finishes).map(([id,label])=>radio('finish',id,label+(id==='custom'&&extra?' +$'+extra:''),`<i class="chip ${id}"></i>`)).join('')}
       </div></fieldset>
       ${pattern ? '<p class="form-note">Tell us about the pattern. The maker would confirm the design and quote a final price before payment.</p>':''}
@@ -309,7 +369,7 @@
     form.innerHTML = [fitFields,finishFields,review][step]() + `
       <div class="build-actions">
         ${step ? '<button type="button" class="btn outline" id="previous">Back</button>':''}
-        <button type="submit" class="btn gold">${step === 0 ? 'Choose finish' : step === 1 ? 'Review build' : editing>=0 ? 'Update cart' : 'Add to cart'} ${icon(step===2?'bag':'arrow')}</button>
+        <button type="submit" class="btn gold">${step === 0 ? 'Choose Kydex color' : step === 1 ? 'Review build' : editing>=0 ? 'Update cart' : 'Add to cart'} ${icon(step===2?'bag':'arrow')}</button>
       </div>
       ${editing>=0?'<button class="secondary" type="button" id="cancel-edit">Cancel changes</button>':''}`;
     if (focus) {
@@ -327,6 +387,7 @@
       draft.kind = id.replace('-color','');
       draft.finish = id.endsWith('-color') ? 'custom' : 'black';
     }
+    draft.furniture = draft.kind==='equipped' || draft.attachments ? 'yes' : 'no';
     step=0;
     if (dialog.open) {
       returnFocus=null;
@@ -342,18 +403,24 @@
   });
   form.addEventListener('change', e => {
     const {name,value}=e.target;
-    if (!['kind','finish'].includes(name)) return;
+    if (!['kind','finish','furniture'].includes(name)) return;
     draft[name]=value;
     if (name==='finish') draft.primary=draft.secondary='';
+    if (name==='kind') {
+      if (value==='holder') draft.furniture='no';
+      if (value==='standard' && draft.furniture==='yes') draft.kind='equipped';
+    }
+    if (name==='furniture' && draft.kind!=='combo') draft.kind=value==='yes'?'equipped':'standard';
+    if (draft.furniture==='no') draft.attachments='';
     drawBuild(false);
-    const target = name==='kind' ? form.elements.kind : $('input[name=finish]:checked', form);
+    const target = name==='kind' ? form.elements.kind : $(`input[name=${name}]:checked`, form);
     target.focus({preventScroll:true});
   });
   form.addEventListener('click',e=>{
     const id=e.target.closest('button')?.id;
     if (id==='example') {
-      if (draft.kind!=='holder') { draft.model='Sample compact · Model A'; draft.carry='IWB'; }
-      if (draft.kind==='equipped') draft.attachments='Sample optic';
+      if (draft.kind!=='holder') { draft.model='Sample compact · Model A'; draft.carry='IWB'; draft.draw='Right'; }
+      if (draft.furniture==='yes') draft.attachments='Sample optic';
       if (draft.kind==='holder'||draft.kind==='combo') draft.magazine='Sample magazine · Model A';
       drawBuild(false);
       $('#example').focus({preventScroll:true});
@@ -370,10 +437,17 @@
         return;
       }
     }
-    if (step===0) { step=1; drawBuild(true); return; }
+    if (step===0) {
+      if (draft.furniture==='yes' && /^(?:none|no|n\/a|[-–—])$/i.test(draft.attachments.trim())) {
+        form.elements.attachments.setCustomValidity('List the furniture make and model or select None.');
+        form.elements.attachments.reportValidity();
+        return;
+      }
+      step=1; drawBuild(true); return;
+    }
     const line=shop.normalize(draft);
     if (!line) { $('.build-heading h3').textContent='Check your details'; return; }
-    if (step===1) { draft=line; step=2; drawBuild(true); return; }
+    if (step===1) { Object.assign(draft,line); step=2; drawBuild(true); return; }
     if (editing>=0) cart[editing]=line;
     else cart.push(line);
     updateCount();
@@ -400,7 +474,8 @@
           <img src="${asset(piece(line).photos[0])}" alt="">
           <div>
             <button class="line-name" data-edit="${i}">${piece(line).name}</button>
-            <p class="line-details">${escape([line.model || line.magazine,line.carry,shop.finishLabel(line)].filter(Boolean).join(' · '))}</p>
+            <p class="line-details">${escape([line.model,line.magazine,line.carry,line.draw && line.draw+' hand',
+              line.kind!=='holder' && (line.attachments || 'No furniture'),shop.finishLabel(line)].filter(Boolean).join(' · '))}</p>
             <div class="adjust">
               <div class="stepper">
                 <button class="icon-btn" aria-label="Decrease item ${i+1}" data-change="-1" data-id="${i}" ${line.quantity===1?'disabled':''}>${icon('minus')}</button>
@@ -504,7 +579,7 @@
   const views = {
     catalog, search: data => catalog(Object.assign(data, {search:true})),
     product:productView, cart:cartView, finder, contact:contactView,
-    checkout, confirmation, worksheet, gallery:galleryView,
+    checkout, confirmation, worksheet, gallery:galleryView, artwork,
   };
   function movePhoto(delta) {
     const active = stack.at(-1);
@@ -531,6 +606,7 @@
     if (d.shop) openView('catalog',{filter:d.shop});
     else if (d.view) openView(d.view);
     else if (d.product) openView('product',{id:d.product});
+    else if (d.art) openView('artwork',{id:d.art});
     else if (d.slide) openView('gallery',{i:Number(d.slide)});
     else if (d.move) movePhoto(Number(d.move));
     else if (d.photo) {
@@ -568,7 +644,7 @@
   function openSample() {
     if (!['#checkout-demo','#work-order-demo'].includes(location.hash)) return;
     if (!cart.length) {
-      cart.push(shop.normalize({...fresh(),model:'Sample compact · Model A',carry:'IWB',
+      cart.push(shop.normalize({...fresh(),model:'Sample compact · Model A',carry:'IWB',draw:'Right',
         finish:'custom',primary:'Midnight blue',secondary:'Coyote brown',notes:'Coyote brown on the outside.'}));
       updateCount();
     }
