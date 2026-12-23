@@ -23,9 +23,9 @@
     }
   </script>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=maker-1">
+  <link rel="stylesheet" href="styles.css?v=bench-2">
   <script src="store.js?v=maker-1" defer></script>
-  <script src="app.js?v=maker-1" defer></script>
+  <script src="app.js?v=bench-2" defer></script>
 </head>
 <body id="top">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -132,12 +132,16 @@
   <section class="mission" id="craft" aria-labelledby="mission-title">
     <div class="wrap story">
       <div class="statement">
-        <h2 id="mission-title" class="kicker">Our mission</h2>
+        <h2 id="mission-title" class="kicker">Meet the maker</h2>
         <blockquote>
           <p>Every holster is made to order because we believe <em>custom should actually mean custom.</em></p>
           <p>From colors and patterns to the little details that make each piece unique, we enjoy creating something that's a little different from the usual.</p>
         </blockquote>
-        <div class="signature"><svg class="palm" aria-hidden="true"><use href="#palmetto"/></svg><span>Stealth Craft Tactical<small>South Carolina, USA</small></span></div>
+        <p class="maker-note">Here in our South Carolina workshop, we start with your exact model and how you carry. Then we shape and finish your Kydex by hand, right down to the colors you picked.</p>
+        <div class="maker-signoff">
+          <div class="signature"><svg class="palm" aria-hidden="true"><use href="#palmetto"/></svg><span>Stealth Craft Tactical<small>South Carolina, USA</small></span></div>
+          <button type="button" class="text-link" data-view="contact">Talk to the maker <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
       </div>
     </div>
   </section>
@@ -149,12 +153,19 @@
     </div>
     <div class="build-frame">
       <div class="build-visual">
+        <button class="full-photo" type="button" hidden>Full photo <svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
         <img id="build-picture" src="assets/photos/standard.webp" alt="Standard Kydex holster example" loading="lazy">
         <div class="build-cap"><div><span class="eyebrow">Made to order</span><h3 id="build-name">Standard Kydex Holster</h3></div><strong id="build-price" aria-live="polite">$50</strong></div>
       </div>
       <div class="build-form">
         <div class="progress" aria-label="Build steps"><span>01 &nbsp; Fit</span><span>02 &nbsp; Color</span><span>03 &nbsp; Review</span></div>
         <form id="custom" autocomplete="off" method="dialog"></form>
+        <div class="shop-time">
+          <span data-lead-time hidden></span>
+          <button type="button" class="inline" data-view="timing">Ask about build time</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="inline" data-view="adjustment">Fit &amp; adjustments</button>
+        </div>
       </div>
     </div>
   </section>
@@ -169,11 +180,19 @@
   </section>
   <section class="wrap gallery" id="gallery" aria-labelledby="gallery-title">
     <div class="section-row">
-      <h2 id="gallery-title"><span class="slashes" aria-hidden="true"></span>From the bench</h2>
+      <h2 id="gallery-title"><span class="slashes" aria-hidden="true"></span>Recent builds</h2>
       <span class="rule"></span>
       <a class="text-link" href="https://www.facebook.com/profile.php?id=61597114905255" target="_blank" rel="noopener"><svg class="icon"><use href="#facebook"/></svg> Facebook <svg class="icon"><use href="#out"/></svg></a>
     </div>
-    <div class="shots" id="shots"></div>
+    <div id="bench-updates" class="pieces" hidden></div>
+    <div id="shots">
+      <div class="pieces" id="featured-builds"></div>
+      <button class="text-link more-builds" type="button" data-slide="0">See all shop photos <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+  </section>
+  <section class="wrap testimonials" id="customer-reviews" aria-labelledby="reviews-title" hidden>
+    <h2 id="reviews-title"><span class="slashes" aria-hidden="true"></span>In their words</h2>
+    <div class="reviews"></div>
   </section>
   <section class="faq wrap split" id="faq" aria-labelledby="faq-title">
     <div>
@@ -190,6 +209,8 @@
       <details><summary>Where do I enter my order details?</summary><p>Use the <a href="#build">builder</a> to select your fit and finish before checkout. Each item has its own details, so two holsters in one order can be completely different.</p></details>
       <details><summary>Where are the holsters made?</summary><p>We make every holster by hand in South Carolina. <a href="#craft">Read our mission</a> or <a href="#gallery">see examples from the shop</a>.</p></details>
       <details><summary>Where do you ship?</summary><p>We ship anywhere from our South Carolina workshop. <button class="inline" data-view="contact">Ask the shop</button> about delivery times and shipping costs for your address.</p></details>
+      <details><summary>How soon will my order ship?</summary><p><span data-lead-time>Each piece is made to order.</span> <button class="inline" data-view="timing">Ask about build time</button> and delivery to your area before ordering.</p></details>
+      <details><summary>What if I need a fit adjustment?</summary><p><span data-fit-policy>Contact the maker to discuss your setup and the adjustment you need.</span> <button class="inline" data-view="adjustment">Check your options</button>.</p></details>
     </div>
   </section>
 </main>

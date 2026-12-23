@@ -32,10 +32,19 @@
     holder: 'Magazine holder attachment with green lacing',
   };
   const gallery = Object.keys(photos);
-  $('#shots').innerHTML = gallery.slice(0,5).map((name, i) => `
-    <button data-slide="${i}" aria-label="Enlarge photo of ${photos[name]}">
-      <img loading="lazy" src="${asset(name)}" alt="${photos[name]}">${icon('plus')}
-    </button>`).join('');
+  const samples = {
+    black: {photo:'standard',name:'Black',detail:'Brass eyelets against a black shell.'},
+    coyote: {photo:'coyote',name:'Coyote brown',detail:'A warm brown shell with twin black clips.'},
+    purple: {photo:'purple',name:'Purple',detail:'A custom color with a fine, textured grain.'},
+  };
+  $('#featured-builds').innerHTML = Object.entries(samples).map(([color,s])=>`
+    <article class="piece">
+      <button type="button" class="piece-photo ${color}" data-slide="${gallery.indexOf(s.photo)}" aria-label="See full photo of ${photos[s.photo]}">
+        <img loading="lazy" src="${asset(s.photo)}" alt="${photos[s.photo]}">${icon('plus')}
+      </button>
+      <h3>${s.name}</h3><p>${s.detail}</p>
+      <button class="text-link" type="button" data-start="${color}" aria-label="Start a build in ${s.name}">Start with this color ${icon('arrow')}</button>
+    </article>`).join('');
   $('#year').textContent = new Date().getFullYear();
 
   function showDropdown(open) {
@@ -309,13 +318,15 @@
   let step = 0;
   let editing = -1;
 
-  function specs(line) {
-    const rows = [
+  function buildDetails(line) {
+    return [
       ['Exact model',line.model], ['Carry',line.carry], ['Draw',line.draw && line.draw+' hand'],
       ['Furniture',line.kind==='holder'?'':line.attachments || 'None'],
       ['Magazine',line.magazine], ['Kydex color',shop.finishLabel(line)], ['Notes',line.notes],
-    ];
-    return `<dl class="specs">${rows.filter(([,v])=>v).map(([k,v]) =>
+    ].filter(([,v])=>v);
+  }
+  function specs(line) {
+    return `<dl class="specs">${buildDetails(line).map(([k,v]) =>
       `<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>`;
   }
 
@@ -323,8 +334,8 @@
     return `<label>${label}<input name="${key}" maxlength="120" ${required?'required':''} value="${escape(draft[key])}" placeholder="${placeholder}"></label>`;
   }
   function radio(key, value, text, extra='') {
-    const checked = draft[key] === value ? 'checked' : '';
-    return `<label class="pick"><input type="radio" name="${key}" value="${value}" required ${checked}>
+    const checked = draft[key] === value && !(key==='finish' && selectedSample(draft)) ? 'checked' : '';
+    return `<label class="pick"><input type="radio" name="${key}" value="${value}" ${key==='finish'?'':'required'} ${checked}>
       <span>${extra}${text}</span></label>`;
   }
 
@@ -355,22 +366,46 @@
       ${draft.furniture==='yes'?field('attachments','Furniture make and model','List each light, optic, or other attachment'):''}`}
       <p class="form-note">Preview only. Refreshing clears your details.</p>`;
   }
+  // Purple uses the existing custom-color price and order format.
+  function selectedSample(line) {
+    if (line.finish==='custom' && /^purple$/i.test(line.primary.trim()) && !line.secondary) return 'purple';
+    return Object.hasOwn(samples,line.finish) ? line.finish : null;
+  }
+  function selectSample(color) {
+    draft.finish = color==='purple' ? 'custom' : color;
+    draft.primary = color==='purple' ? 'Purple' : '';
+    draft.secondary = '';
+  }
   function finishFields() {
     const custom = draft.finish === 'custom';
     const pattern = draft.finish === 'pattern';
     const extra = shop.productFor(draft.kind,'custom').price-shop.productFor(draft.kind,'black').price;
-    return `<div class="build-heading"><h3>Choose your Kydex color</h3></div>
-      <fieldset><legend class="sr">Kydex color</legend><div class="swatches">
-        ${Object.entries(finishes).map(([id,label])=>radio('finish',id,label+(id==='custom'&&extra?' +$'+extra:''),`<i class="chip ${id}"></i>`)).join('')}
+    const active = selectedSample(draft);
+    return `<div class="build-heading"><h3>Choose your finish</h3></div>
+      <p class="color-note">See the Kydex color on a past build. Your fit and hardware may differ.</p>
+      <fieldset><legend class="sr">Kydex color</legend><div class="samples">
+        ${Object.entries(samples).map(([color,s])=>`
+          <button type="button" data-sample="${color}" aria-pressed="${active===color}">
+            <span class="texture ${color}"><img src="${asset(s.photo)}" alt=""></span>
+            <strong>${s.name}</strong>
+            <small>${color==='purple' && extra?'+$'+extra:'Included'}</small>
+          </button>`).join('')}
       </div></fieldset>
+      <div class="special" role="group" aria-label="Other finishes">
+        ${radio('finish','two-tone','Two-tone')}
+        ${radio('finish','custom','Other colors'+(extra?' +$'+extra:''))}
+        ${radio('finish','pattern','Pattern request')}
+      </div>
+      ${draft.finish==='two-tone'?'<p class="form-note">Black and coyote brown. Use the notes to tell us which color goes where.</p>':''}
       ${pattern ? '<p class="form-note">Tell us about the pattern. The maker would confirm the design and quote a final price before payment.</p>':''}
-      ${custom ? `<div class="duo">${field('primary','First color','Describe a color')}${field('secondary','Second color (optional)','Another color',false)}</div>` : ''}
+      ${custom && !active ? `<div class="duo">${field('primary','First color','Describe a color')}${field('secondary','Second color (optional)','Another color',false)}</div>` : ''}
       ${pattern ? field('primary','Pattern and colors','Describe your idea in a few words') : ''}
       <label>Notes for the maker (optional)<textarea name="notes" rows="2" maxlength="360" placeholder="Which little details would make it yours?">${escape(draft.notes)}</textarea></label>`;
   }
   function review() {
     return `<div class="build-heading"><h3>Review your piece</h3></div>
       ${specs(draft)}
+      <button class="fitcheck" type="button" data-view="fitcheck">Ask the maker to check my fit</button>
       <p class="form-note">${draft.finish==='pattern'?'The starting price is an estimate. Your design needs a quote.':'Check the model and finish. These details would go straight to the maker with your order.'}</p>`;
   }
 
@@ -378,16 +413,30 @@
     const product = piece(draft);
     const picture = $('#build-picture');
     const pictureName = draft.kind === 'holder' || draft.kind === 'combo' ? 'holders' : draft.kind;
-    picture.src = $('.category[data-shop="'+pictureName+'"] img').src;
-    picture.alt = kinds[draft.kind]+' category example. Actual finish varies.';
+    const sample = step || draft.finish!=='black' ? selectedSample(draft) : null;
+    const full = $('.full-photo');
+    full.hidden = !sample;
+    picture.className = sample ? 'real '+sample : '';
+    if (sample) {
+      const {photo,name} = samples[sample];
+      picture.src = asset(photo);
+      picture.alt = photos[photo];
+      full.dataset.slide = gallery.indexOf(photo);
+      $('#build-name').textContent = step ? name : kinds[draft.kind];
+      $('.build-cap .eyebrow').textContent = step ? 'From the bench · Color sample' : name+' · Color sample';
+    } else {
+      picture.src = $('.category[data-shop="'+pictureName+'"] img').src;
+      picture.alt = kinds[draft.kind]+' category example. Actual finish varies.';
+      $('#build-name').textContent = step ? finishes[draft.finish] : kinds[draft.kind];
+      $('.build-cap .eyebrow').textContent = step ? 'Reference only · Finish not pictured' : 'Made to order';
+    }
     $('#build-price').textContent = (draft.finish==='pattern'?'From ':'')+'$'+product.price;
-    $('#build-name').textContent = kinds[draft.kind];
-    $('.build-cap .eyebrow').textContent = step === 0 ? 'Made to order' : 'Example · Finish may vary';
     document.querySelectorAll('.progress span').forEach((el,i)=>{
       if (step === i) el.setAttribute('aria-current','step');
       else el.removeAttribute('aria-current');
     });
     form.innerHTML = [fitFields,finishFields,review][step]() + `
+      ${step===1 && draft.model==='Sample compact · Model A'?'<p class="form-note">Sample fit selected. Use Back to enter your own details.</p>':''}
       <div class="build-actions">
         ${step ? '<button type="button" class="btn outline" id="previous">Back</button>':''}
         <button type="submit" class="btn gold">${step === 0 ? 'Choose Kydex color' : step === 1 ? 'Review build' : editing>=0 ? 'Update cart' : 'Add to cart'} ${icon(step===2?'bag':'arrow')}</button>
@@ -438,7 +487,15 @@
     target.focus({preventScroll:true});
   });
   form.addEventListener('click',e=>{
-    const id=e.target.closest('button')?.id;
+    const button=e.target.closest('button');
+    const id=button?.id;
+    const sample=button?.dataset.sample;
+    if (sample) {
+      selectSample(sample);
+      drawBuild(false);
+      $(`[data-sample="${sample}"]`,form).focus({preventScroll:true});
+      return;
+    }
     if (id==='example') {
       if (draft.kind!=='holder') { draft.model='Sample compact · Model A'; draft.carry='IWB'; draft.draw='Right'; }
       if (draft.furniture==='yes') draft.attachments='Sample optic';
@@ -492,7 +549,7 @@
       title:'Your cart',size:'cart',
       html:cart.map((line,i)=>`
         <div class="cart-line">
-          <img src="${asset(piece(line).photos[0])}" alt="">
+          <img src="${asset(samples[selectedSample(line)]?.photo || piece(line).photos[0])}" alt="">
           <div>
             <button class="line-name" data-edit="${i}">${piece(line).name}</button>
             <p class="line-details">${escape([line.model,line.magazine,line.carry,line.draw && line.draw+' hand',
@@ -585,6 +642,44 @@
       <a class="btn gold" href="https://www.facebook.com/profile.php?id=61597114905255" target="_blank" rel="noopener">${icon('facebook')} Visit Facebook</a>
       <button class="secondary" data-design="standard">Try the builder</button>`};
   }
+  // No customer details in URLs, storage or external requests. Copy is opt-in.
+  function makerQuestion(type) {
+    const fit = type==='fitcheck';
+    const timing = type==='timing';
+    const message = fit ? 'Hi, could you confirm this setup will fit and let me know your current turnaround?'
+      : timing ? 'Hi, what’s your current build time? Could you estimate shipping to my area?'
+      : 'Hi, could you tell me about your fit adjustment policy and how to request an adjustment?';
+    const build = (fit || step===2) ? [kinds[draft.kind],...buildDetails(draft).map(([k,v])=>k+': '+v)] : [];
+    const details = timing ? $('.shop-time [data-lead-time]').textContent
+      : fit ? '' : $('[data-fit-policy]').textContent;
+    return {
+      title:fit?'Check my fit':timing?'Build time & shipping':'Fit & adjustments',
+      html:`${details?`<p class="policy-copy">${escape(details)}</p>`:''}
+        <p>Edit the message, then copy it into a private message to the shop on Facebook.</p>
+        <textarea class="fit-message" aria-label="Question for the maker"></textarea>
+        <button class="btn gold" id="copy-fit">Copy message</button>
+        <p id="copy-status" role="status" aria-live="polite">Nothing has been sent.</p>
+        <a class="secondary" href="https://www.facebook.com/profile.php?id=61597114905255" target="_blank" rel="noopener noreferrer">Visit the shop on Facebook ↗</a>`,
+      mount() {
+        const field = $('.fit-message');
+        const status = $('#copy-status');
+        field.value = [message,build.join('\n')].filter(Boolean).join('\n\n');
+        field.rows = build.length ? 10 : 4;
+        field.oninput = () => { status.textContent = 'Nothing has been sent.'; };
+        $('#copy-fit').onclick = async () => {
+          if (!field.value.trim()) { status.textContent='Enter a message to copy.'; field.focus(); return; }
+          try {
+            await navigator.clipboard.writeText(field.value);
+            status.textContent='Copied. Paste the message into your conversation with the shop.';
+          } catch {
+            field.focus();
+            field.select();
+            status.textContent='Use your device’s Copy command on the selected text.';
+          }
+        };
+      },
+    };
+  }
   function galleryView(data) {
     const name = gallery[data.i];
     return {
@@ -598,6 +693,7 @@
     };
   }
   const views = {
+    fitcheck:()=>makerQuestion('fitcheck'), timing:()=>makerQuestion('timing'), adjustment:()=>makerQuestion('adjustment'),
     catalog, search: data => catalog(Object.assign(data, {search:true})),
     product:productView, cart:cartView, finder, contact:contactView,
     checkout, confirmation, worksheet, gallery:galleryView, artwork,
@@ -624,7 +720,13 @@
     const btn = e.target.closest('button');
     if (!btn) return;
     const d = btn.dataset;
-    if (d.shop) openView('catalog',{filter:d.shop});
+    if (d.start && Object.hasOwn(samples,d.start)) {
+      // Keep any fit answers the visitor has already entered.
+      selectSample(d.start);
+      step=0;
+      drawBuild(true);
+    }
+    else if (d.shop) openView('catalog',{filter:d.shop});
     else if (d.view) openView(d.view);
     else if (d.product) openView('product',{id:d.product});
     else if (d.art) openView('artwork',{id:d.art});
@@ -659,6 +761,15 @@
       focus.focus({preventScroll:true});
     }
   });
+  // A direct link for the owner walkthrough. Only prefill a fresh page.
+  if (location.hash==='#finish-demo') {
+    Object.assign(draft,{model:'Sample compact · Model A',carry:'IWB',draw:'Right',finish:'coyote'});
+    step=1;
+    window.addEventListener('load',async()=>{
+      await document.fonts.ready;
+      if (location.hash==='#finish-demo') $('#build').scrollIntoView({behavior:'instant'});
+    },{once:true});
+  }
   drawBuild(false);
   updateCount();
   // Direct walkthrough links only contain the view name, never a shopper’s details.
