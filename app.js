@@ -5,7 +5,6 @@
   const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
   const asset = name => window.previewImages?.[name] || `assets/products/${name}.webp`;
   const item = id => shop.products.find(p => p.id === id);
-  const contact = shop.origin + '/contact';
   const storageKey = 'sct-cart-v1';
   const dialog = $('#panel');
   const content = $('#panel-body');
@@ -186,9 +185,8 @@
           <div class="product-amount">$${p.price}</div>
           <p>${p.description}</p>
           <p><strong>Colors</strong> · ${p.colors}</p>
-          <p class="aside">Send specs with your order number after checkout. <a href="${contact}" target="_blank" rel="noopener">Check fit first</a> if unsure.</p>
+          <p class="aside">Send specs with your order number after checkout. <button class="inline" data-view="contact">Check fit first</button> if unsure.</p>
           <button class="btn gold" data-add="${id}" ${full?'disabled':''}>${full?'Cart limit reached':'Add to cart'} ${icon('bag')}</button>
-          <a class="original" target="_blank" href="${shop.origin}/products/${p.slug}" rel="noopener">View original shop listing ↗</a>
         </div></div>`,
     };
   }
@@ -240,8 +238,7 @@
     updateCount();
   }
   function cartView() {
-    const url = shop.checkoutURL(cart);
-    if (!url) return {
+    if (!shop.lines(cart).length) return {
       title:'Your cart', size:'cart',
       html:`<h3>Your cart is empty.</h3><p>Browse the collection or use the fit guide to get started.</p>
         <button class="btn gold" data-shop="all">Shop all gear ${icon('arrow')}</button>
@@ -266,9 +263,8 @@
           <span class="line-total">$${p.price*cart[p.id]}</span>
         </div>`).join('') + `
         <div class="subtotal" aria-live="polite">Subtotal <span>$${shop.subtotal(cart)} USD</span></div>
-        <p>Shipping and taxes calculated at checkout.</p>
-        <p class="aside"><strong>One more step after checkout</strong><br>Send your order number, model, carry style, attachments, and colors through the <a href="${contact}" target="_blank" rel="noopener">shop contact form</a>. Your selections here include only products and quantities.</p>
-        <a class="btn gold" href="${url}" id="checkout" target="_blank" rel="noopener">Checkout on Fourthwall ${icon('out')}</a>
+        <p class="aside"><strong>Design preview</strong><br>You can try the cart and review the order details. Payments and order submission are disabled.</p>
+        <button class="btn gold" disabled>Checkout · Preview only</button>
         <button class="secondary" data-view="details">Prepare order details</button>
         <button class="secondary" data-shop="all">Continue shopping</button>`,
     };
@@ -279,7 +275,7 @@
       title:'Contact the shop',
       html:`<h3>Have a question about a build?</h3>
         <p>For a fit check, include the make and model of your firearm and any attachments. For help with an existing order, include the order number.</p>
-        <a class="btn gold" href="${contact}" target="_blank" rel="noopener">Open contact form ${icon('out')}</a>
+        <p class="aside">This preview does not send messages to the shop.</p>
         <a class="btn outline" href="https://www.facebook.com/profile.php?id=61597114905255" target="_blank" rel="noopener">${icon('facebook')} Visit Facebook</a>
         <button class="secondary" data-view="details">Prepare order details</button>`,
     };
@@ -288,7 +284,7 @@
   function detailsView() {
     return {
       title:'Order details',
-      html:`<p>After checkout, prepare a message to paste into the shop contact form. Your answers stay here until you copy them. Nothing is sent automatically.</p>
+      html:`<p>Try the form with sample details. This preview prepares a message on your device without sending anything to the shop.</p>
         <form id="specs" autocomplete="off">
           <label>Order number<input name="order" required maxlength="80" placeholder="From your confirmation email"></label>
           <label>Firearm or magazine make and model<input name="model" required maxlength="150" placeholder="Exact make, model, and generation"></label>
@@ -302,7 +298,6 @@
           <label>Review your message<textarea id="message" rows="8" spellcheck="false"></textarea></label>
           <button id="copy" class="btn outline">Copy message</button>
           <p id="copy-status" role="status" class="success"></p>
-          <a href="${contact}" class="btn gold" target="_blank" rel="noopener">Open contact form ${icon('out')}</a>
           <button class="secondary" id="edit">Edit details</button>
         </div>`,
       mount() {
@@ -335,9 +330,9 @@
           message.select();
           try {
             await navigator.clipboard.writeText(message.value);
-            status.textContent = 'Copied. Paste the message into the shop contact form and send it there.';
+            status.textContent = 'Preview copied. Nothing was sent.';
           } catch {
-            status.textContent = 'The message is selected. Use your device’s Copy command, then paste it into the shop contact form.';
+            status.textContent = 'The message is selected. Use your device’s Copy command.';
           }
         };
       },

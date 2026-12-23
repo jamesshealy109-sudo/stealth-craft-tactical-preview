@@ -63,14 +63,7 @@ const shop = (() => {
     return lines(cart).reduce((total, product) => total + product.price * cart[product.id], 0);
   }
 
-  function checkoutURL(cart) {
-    const items = lines(cart).map(({ id, variant }) => variant + ':' + cart[id]);
-    if (!items.length) return null;
-    const query = new URLSearchParams({ products: items.join(','), currency: 'USD' });
-    return origin + '/cart/checkout?' + query;
-  }
-
-  return { origin, products, lines, parseCart, subtotal, checkoutURL };
+  return { products, lines, parseCart, subtotal };
 })();
 
 if (typeof module !== 'undefined') module.exports = shop;
