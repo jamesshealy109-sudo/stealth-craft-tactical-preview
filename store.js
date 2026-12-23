@@ -48,14 +48,10 @@ const shop = (() => {
       alt: 'Black T-shirt, front and back, with a white, lime and purple chest logo and a skull-masked operator with a red laser.',
     },
     {
-      id: 'mors-vitam', category: 'shirts', name: 'Mors Vitam Spirat T-Shirt', photos: ['mors-vitam'], price: null,
-      description: 'Moonlight, flowers and a helmeted skeleton in olive, gold and tan.',
+      id: 'mors-vitam', category: 'shirts', name: 'Mors Vitam Spirat T-Shirt', photos: ['mors-vitam','rifle-crest'], price: null,
+      description: 'A cream rifle crest on the left chest pairs with a moonlit stone arch and helmeted skeleton on the back.',
       alt: 'A helmeted skeleton among flowers beneath a moonlit stone arch inscribed MORS VITAM SPIRAT on black.',
-    },
-    {
-      id: 'rifle-crest', category: 'shirts', name: 'Rifle Crest T-Shirt', photos: ['rifle-crest'], price: null,
-      description: 'Distressed cream lettering frames an upright rifle on black.',
-      alt: 'STEALTH CRAFT TACTICAL in a cream arch above a vertical rifle on a black background.',
+      frontAlt: 'STEALTH CRAFT TACTICAL in a cream arch above a vertical rifle on a black background.',
     },
   ];
 

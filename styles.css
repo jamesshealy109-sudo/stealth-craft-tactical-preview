@@ -9,8 +9,8 @@
   --ink: #101110;
   --panel: #181917;
   --stroke: #373835;
-  --paper: #f5f4ee;
-  --sand: #d8b17c;
+  --paper: #f2eee3;
+  --sand: #dfb77e;
   --subtle: #c3c3bd;
   --gutter: clamp(24px, 6.1vw, 124px);
   --top: clamp(78px, 6.1vw, 94px);
@@ -84,22 +84,25 @@ nav { gap:clamp(24px,2.85vw,54px); height:100% }
 /* Cover and category photography */
 .hero { position:relative; isolation:isolate; background:#17130f; border-bottom:1px solid #ffffff26; overflow:hidden }
 .hero-art { position:absolute; z-index:-2; width:70%; height:100%; right:0; top:0; object-fit:cover; object-position:54% 53% }
-.hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#0e0e0b 0%,#0e0e0b 30%,#0e0e0be0 36%,#0e0e0b76 49%,transparent 69%),linear-gradient(0deg,#0003,transparent 35%) }
+.hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#0e0e0c 0%,#0e0e0c 30%,#0e0e0ce8 36%,#0e0e0c80 49%,transparent 66%),linear-gradient(0deg,#0006,transparent 32%) }
 .palm { width:40px; height:40px; flex:none; color:var(--sand) }
-.hero .palm { margin-left:-7px }
-.hero .kicker { letter-spacing:.15em; gap:10px; font-size:clamp(12px,1vw,16px) }
-.hero .kicker::after { width:40px }
-.hero-inner { display:flex; align-items:center; min-height:clamp(530px,43vw,810px); padding-block:clamp(52px,5vw,98px) }
+.hero .palm { margin-left:-7px; width:35px; height:35px }
+.hero .kicker { letter-spacing:.155em; gap:10px; font-size:clamp(11px,.87vw,15px); line-height:1.5 }
+.hero .ships { white-space:nowrap }
+.hero .kicker::after { display:none }
+.brand-stamp { width:clamp(100px,8.7vw,155px); position:absolute; right:var(--gutter); bottom:7.3%; color:#edd8b3; transform:rotate(-12deg); filter:drop-shadow(0 1px 4px #000a) }
+.hero-inner { display:flex; align-items:center; min-height:clamp(610px,48vw,890px); padding-block:clamp(42px,4.2vw,78px) }
 .pitch { position:relative }
 .kicker { display:flex; gap:14px; color:var(--sand); letter-spacing:.21em; font-size:clamp(13px,1.06vw,17px); font-weight:700 }
 .kicker::after { content:""; width:64px; height:1px; background:currentColor; opacity:.8 }
 .kicker .slashes { width:23px; height:16px }
-h1 { font-size:clamp(84px,7.6vw,154px); letter-spacing:-.01em; line-height:1.015; margin:16px 0 21px -.022em; color:var(--paper); mask-image:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22340%22%20height%3D%22247%22%3E%0A%20%3Cfilter%20id%3D%22ink%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%25%22%20height%3D%22100%25%22%20color-interpolation-filters%3D%22sRGB%22%3E%0A%20%20%20%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.49%20.56%22%20seed%3D%2210%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%0A%20%20%20%3CfeColorMatrix%20type%3D%22matrix%22%20values%3D%220%200%200%200%201%200%200%200%200%201%200%200%200%200%201%20-3%20-2%20-2%200%205.26%22%2F%3E%0A%20%3C%2Ffilter%3E%0A%20%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23ink%29%22%2F%3E%0A%3C%2Fsvg%3E%0A') }
-h1 span { display:block; color:var(--sand) }
-.intro { max-width:23em; font-size:clamp(18px,1.43vw,24px); color:#e0dfdb; line-height:1.46; text-wrap:pretty }
-.ctas { margin-top:clamp(26px,2.3vw,43px); display:flex; gap:16px }
-.ctas .btn { min-width:clamp(195px,14.5vw,250px) }
-.collection { padding-block:clamp(44px,3.5vw,76px) var(--pad) }
+h1 { font-size:clamp(60px,6vw,119px); letter-spacing:-.018em; line-height:1.05; margin:24px 0 24px -.022em; color:var(--paper) }
+h1 em { display:block; font:italic 1.44em/.9 Georgia,serif; text-transform:lowercase; letter-spacing:-.073em; color:var(--sand); margin-left:-.035em }
+.intro { max-width:23em; font-size:clamp(18px,1.42vw,25px); color:#e8e1d5; line-height:1.48; text-wrap:pretty }
+.ctas { margin-top:clamp(26px,2.3vw,43px); display:flex; gap:30px; align-items:center }
+.ctas a:not(.btn) { font-weight:600; font-size:16px; line-height:1.8; border-bottom:1px solid var(--sand) }
+.ctas .btn { border-radius:0; min-width:clamp(195px,14.5vw,250px) }
+.collection { padding-block:clamp(40px,4vw,64px) var(--pad) }
 .section-row { display:flex; gap:clamp(18px,2.25vw,45px); align-items:center; margin-bottom:clamp(24px,2.05vw,40px) }
 .rule { background:var(--stroke); flex:1; height:1px }
 .categories { display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(16px,1.5vw,30px) }
@@ -218,25 +221,28 @@ label :is(input,select,textarea) { display:block; margin-top:5px; font-weight:40
   .bar { gap:16px }
   .actions { gap:9px; margin-left:0 }
   .hero-art { object-position:52% center }
-  .intro { max-width:23em }
+  .intro { max-width:39vw }
+  .hero .kicker { letter-spacing:.1em }
+  .ctas { gap:20px }
   .ctas .btn { min-width:176px; padding:14px 20px; font-size:14px }
-  .hero-inner { min-height:500px }
   .category { padding:18px }
   .category .icon { width:23px }
 }
 @media(max-width:950px) {
+  .hero .ships { display:block }
+  .brand-stamp { bottom:4%; width:86px }
   :root { --top:72px; --pad:50px }
   .hamburger { display:grid; margin-right:-6px; margin-left:7px }
   nav { display:none; position:absolute; top:100%; left:0; width:100%; padding:12px var(--gutter) 22px; height:auto; max-height:calc(100dvh - var(--top)); overflow:auto; background:#141514; box-shadow:0 24px 30px #0006 }
   nav.expanded { display:block }
   .nav-link { display:flex; justify-content:space-between; width:100%; height:52px; border-bottom:1px solid var(--stroke); font-size:15px }
   #shop-links { position:static; width:100%; box-shadow:none; border:0; padding-block:4px }
-  .hero-inner { min-height:455px }
+  .hero-inner { min-height:500px }
   .hero-art { object-position:55% center }
   .hero::before { background:linear-gradient(90deg,#0e0e0b 0%,#0e0e0b 30%,#0e0e0b91 49%,transparent 76%) }
-  h1 { font-size:8.35vw; margin-block:19px }
+  h1 { font-size:6.55vw; margin-block:19px }
   .intro { font-size:17px; max-width:42vw }
-  .ctas { gap:12px }
+  .ctas a:not(.btn) { font-size:14px }
   .ctas .btn { padding:12px 14px; min-height:50px; min-width:0; gap:9px; font-size:13px }
   .collection { padding-top:36px }
   .categories { gap:12px }
@@ -264,18 +270,18 @@ label :is(input,select,textarea) { display:block; margin-top:5px; font-weight:40
   .hamburger { margin-left:2px }
   .hero { background:#10100f }
   .hero-art { width:100%; height:clamp(290px,81vw,460px); object-position:54% center }
-  .hero::before { background:linear-gradient(0deg,#10100f 0%,#10100f 2%,transparent 55%),linear-gradient(90deg,#05050555,transparent 58%); height:clamp(290px,81vw,460px) }
-  .hero-inner { align-items:end; min-height:0; padding-block:clamp(213px,62vw,340px) 38px }
+  .hero::before { background:linear-gradient(0deg,#10100f 0%,#10100f7a 20%,transparent 60%),linear-gradient(90deg,#05050545,transparent 58%); height:clamp(290px,81vw,460px) }
+  .hero-inner { align-items:end; min-height:0; padding-block:clamp(205px,59vw,355px) 34px }
   .pitch { width:100% }
   .kicker { font-size:12px; letter-spacing:.18em; gap:10px }
   .hero .kicker { font-size:clamp(10px,2.8vw,13px); gap:7px; letter-spacing:.12em }
   .hero .palm { width:31px; height:31px; margin-left:-5px }
-  .hero .kicker::after { width:27px }
+  .brand-stamp { width:19vw; bottom:auto; top:6vw; right:auto; left:4vw }
   .ctas .btn.gold { flex:1.3 }
   .kicker::after { width:42px }
-  h1 { font-size:min(15.2vw,88px); margin:16px 0 17px; letter-spacing:-.015em }
+  h1 { font-size:min(12.9vw,78px); margin:12px 0 17px }
   .intro { max-width:26em; font-size:17px; line-height:1.42 }
-  .ctas { gap:10px; margin-top:23px }
+  .ctas { gap:18px; margin-top:23px }
   .ctas .btn { flex:1; max-width:205px; font-size:clamp(12px,3.3vw,14px); padding:11px 6px; gap:8px; letter-spacing:.055em }
   .ctas .icon { width:19px }
   .collection { padding-top:32px }
@@ -327,6 +333,9 @@ label :is(input,select,textarea) { display:block; margin-top:5px; font-weight:40
   .text-link { font-size:11px }
   .ctas .btn { font-size:11px; gap:6px }
   .ctas .icon { width:16px }
+  .ctas { gap:10px }
+  .ctas a:not(.btn) { font-size:13px }
+  .hero .intro { font-size:16px }
   .category { padding:17px }
   .category-copy>span { font-size:23px }
   dialog { --space:14px }
@@ -439,7 +448,7 @@ blockquote p+p { font-size:clamp(17px,1.25vw,22px); line-height:1.55; margin-top
   .hero .intro { max-width:43vw }
 }
 @media (max-width:740px) {
-  .hero .intro { max-width:26em }
+  .hero .intro { max-width:23em }
   .statement { width:auto; padding:35px 0 }
   .mission::before { display:block; position:static; width:100%; height:57vw; background-position:100% center }
   blockquote { margin:18px 0 0 }
@@ -477,18 +486,23 @@ blockquote p+p { font-size:clamp(17px,1.25vw,22px); line-height:1.55; margin-top
    is also available in the design viewer. */
 .apparel { padding-block:var(--pad); border-bottom:1px solid var(--stroke) }
 .apparel .eyebrow { color:var(--sand); font-size:13px; letter-spacing:.14em }
-.shirt-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(16px,1.6vw,28px) }
+.shirt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,2.3vw,40px) }
+.tee-pair,.art-pair { display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px }
+.art-pair { gap:var(--space) }
+.art-pair .original-art { background:black; aspect-ratio:3 / 4 }
 .shirt-card { text-align:left; display:flex; flex-direction:column; gap:17px }
 .tee-scene { display:block; position:relative; width:100%; aspect-ratio:1; overflow:hidden; isolation:isolate; background:#111 url(assets/photos/tee-back.webp) center / cover no-repeat }
 .tee-scene img.tee-print { position:absolute; display:block; max-width:none; max-height:none; height:auto; aspect-ratio:auto; background:transparent; mix-blend-mode:screen }
 .mors-vitam img.tee-print { width:56%; left:22%; top:1% }
-.rifle-crest img.tee-print { width:54%; left:23%; top:8% }
+.tee-scene.front { background-image:url(assets/photos/tee-front.webp) }
+.rifle-crest img.tee-print { width:16%; left:55%; top:19% }
 /* The first reference is a two-sided shirt photograph. Frame the back print. */
 .night-ops img.tee-print {
   width:182%; left:-89%; top:-51%;
   clip-path:polygon(64% 41%, 71% 41%, 72% 39%, 83% 39%, 83% 49%, 87.6% 54%, 87.6% 58%, 84% 58%, 87.6% 61%, 87.6% 73%, 64% 73%);
   filter:contrast(1.26) brightness(.93); mix-blend-mode:lighten
 }
+.front.night-ops img.tee-print { width:194%; left:-4%; top:-50%; clip-path:inset(39% 60.5% 52% 30%) }
 .shirt-caption { display:flex; width:100%; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px }
 .shirt-caption strong { font:400 clamp(21px,1.67vw,30px)/1.17 var(--display); text-transform:uppercase }
 .shirt-caption .text-link { gap:6px; font-size:12px; letter-spacing:.075em }
@@ -497,7 +511,11 @@ blockquote p+p { font-size:clamp(17px,1.25vw,22px); line-height:1.55; margin-top
 .shirt-card:hover strong { color:var(--sand) }
 .apparel-note { color:var(--subtle); font-size:16px; margin-top:28px }
 .shirt-listing .tee-scene { align-self:center }
-.tee-zoom { width:100%; position:relative; place-self:center }
+.tee-viewer { width:100%; place-self:center }
+.tee-zoom { width:100%; position:relative; display:block }
+.tee-sides { margin-top:10px; display:flex; gap:8px }
+.tee-sides button { flex:1; color:var(--subtle); font-weight:600; padding:9px; border:1px solid var(--stroke) }
+.tee-sides button[aria-pressed=true] { color:var(--sand); border-color:currentColor; background:#d8b17c12 }
 .tee-zoom>.icon { position:absolute; bottom:12px; right:12px; padding:8px; width:38px; height:38px; color:var(--paper); background:#101110db; border:1px solid #ffffff40 }
 .tee-zoom:hover>.icon { color:var(--sand) }
 .tee-detail .product-info { align-self:center }
@@ -512,6 +530,7 @@ blockquote p+p { font-size:clamp(17px,1.25vw,22px); line-height:1.55; margin-top
   .shirt-card { gap:12px }
   .shirt-caption { flex-direction:row; align-items:center }
   .shirt-caption .text-link { font-size:11px }
-  .tee-zoom { max-width:36dvh }
+  .tee-viewer { max-width:33dvh }
+  .art-pair { grid-template-columns:1fr }
   .apparel-note { margin-top:22px }
 }

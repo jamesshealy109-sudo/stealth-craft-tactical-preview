@@ -117,37 +117,57 @@
   });
 
   // The art layer uses the maker's actual files. The first source is a front/back poster.
-  function shirtExample(p) {
-    return `<span class="tee-scene ${p.id}" aria-hidden="true"><img class="tee-print" loading="lazy" src="${asset(p.id)}" alt=""></span>`;
+  function shirtExample(p, front=false) {
+    const art = front && p.photos[1] ? p.photos[1] : p.id;
+    return `<span class="tee-scene ${front?'front ':''}${art}" aria-hidden="true"><img class="tee-print" loading="lazy" src="${asset(art)}" alt=""></span>`;
   }
   $('#shirt-list').innerHTML = shop.shirts.map(p => `
     <button class="shirt-card" data-product="${p.id}">
-      ${shirtExample(p)}
+      <span class="tee-pair">${shirtExample(p,true)}${shirtExample(p)}</span>
       <span class="shirt-caption">
         <strong>${p.name}</strong><span class="text-link">View design ${icon('arrow')}</span>
       </span>
     </button>`).join('');
 
-  function shirtDetail(p) {
-    const label = p.id === 'night-ops' ? 'View front & back' : 'View original artwork';
+  function shirtDetail(p, data) {
+    const label = p.id === 'night-ops' ? 'View original mockup' : 'View original artwork';
     return {
       title:'Graphic T-shirts', size:'wide',
       html:`<div class="product tee-detail">
-        <button class="tee-zoom" data-art="${p.id}" aria-label="${label}">${shirtExample(p)}${icon('plus')}</button>
+        <div class="tee-viewer">
+          <button class="tee-zoom" data-art="${p.id}" aria-label="${label}">${shirtExample(p,data.front)}${icon('plus')}</button>
+          <div class="tee-sides" role="group" aria-label="View shirt">
+            <button data-side="front" aria-pressed="${!!data.front}">Front</button>
+            <button data-side="back" aria-pressed="${!data.front}">Back</button>
+          </div>
+        </div>
         <div class="product-info">
           <span class="eyebrow">Design preview</span>
           <h3>${p.name}</h3>
           <p>${p.description}</p>
-          <p class="aside">Mockup shown on black. Final print placement, sizes, pricing, and availability are pending.</p>
+          <p class="aside">Proposed placement on black. Sizes, pricing, and availability are still to come.</p>
           <button class="btn gold" data-art="${p.id}">${label} ${icon('plus')}</button>
           <button class="secondary" data-shop="shirts">Browse all T-shirts</button>
         </div>
       </div>`,
+      mount() {
+        for (const side of content.querySelectorAll('[data-side]')) {
+          side.onclick = () => {
+            data.front = side.dataset.side === 'front';
+            $('.tee-zoom').innerHTML = shirtExample(p,data.front) + icon('plus');
+            for (const option of content.querySelectorAll('[data-side]'))
+              option.setAttribute('aria-pressed', option === side);
+          };
+        }
+      },
     };
   }
   function artwork({id}) {
     const p = item(id);
-    return {title:p.name, size:'wide artwork', html:`<img class="original-art" src="${asset(id)}" alt="${p.alt}">`};
+    const back = `<img class="original-art" src="${asset(id)}" alt="${p.alt}">`;
+    return {title:p.name, size:'wide artwork', html:p.photos[1] ? `<div class="art-pair">
+      <div><span class="eyebrow">Front · Left chest</span><img class="original-art" src="${asset(p.photos[1])}" alt="${p.frontAlt}"></div>
+      <div><span class="eyebrow">Back · Full graphic</span>${back}</div></div>` : back};
   }
 
   const filters = {all:'All gear',standard:'Standard',equipped:'With attachments',holders:'Mag holders & combos',shirts:'T-shirts'};
@@ -215,9 +235,10 @@
     };
   }
 
-  function productView({id, recommendation}) {
+  function productView(data) {
+    const {id, recommendation} = data;
     const p = item(id);
-    if (p.category === 'shirts') return shirtDetail(p);
+    if (p.category === 'shirts') return shirtDetail(p,data);
     const first = p.photos[0];
     return {
       title: recommendation ? 'Your match' : 'Product details', size: 'wide',
@@ -522,7 +543,7 @@
           <span class="demo-tag">${quote?'Maker review':'Stripe Checkout'} · Demo</span>
           <h3>${quote?'Review with the maker':'Contact & delivery'}</h3>
           <div class="mock-field">alex@example.com</div>
-          <div class="mock-field">Alex Sample<br>Columbia, SC · United States</div>
+          <div class="mock-field">Alex Sample<br>Denver, CO · United States</div>
           ${quote?`<p>We’d check the requested pattern and confirm a price with you before taking payment.</p>`:`
             <h3>Payment method</h3>
             <div class="mock-field mock-card"><b>VISA</b> •••• 4242 <span>Sample</span></div>
@@ -549,7 +570,7 @@
     return {title:'Maker’s work order',html:`<div class="work-order">
       <div class="eyebrow">Shop copy · Demonstration</div>
       <h3>SC-DEMO &nbsp; / &nbsp; ${quote?'Quote needed':'Sample build sheet'}</h3>
-      <p>Alex Sample · Columbia, SC</p>
+      <p>Alex Sample · Denver, CO</p>
       ${summary(true)}
       <div class="subtotal">${quote?'Estimated base':'Merchandise'}<span>$${shop.subtotal(cart)}</span></div>
       <p class="aside">Preview only. No order has been sent to the workshop.</p>
