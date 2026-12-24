@@ -125,8 +125,12 @@
     if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
   });
 
-  // The art layer uses the maker's actual files. The first source is a front/back poster.
+  // Use a single complete photo per side for Night Ops. Keep the original poster for zoom.
   function shirtExample(p, front=false) {
+    if (p.id === 'night-ops') {
+      const photo = asset(front ? 'night-ops-front' : 'night-ops-back');
+      return `<span class="tee-scene night-ops${front?' front':''}" aria-hidden="true"><img class="tee-photo" width="1000" height="1000" src="${photo}" alt=""></span>`;
+    }
     const art = front && p.photos[1] ? p.photos[1] : p.id;
     return `<span class="tee-scene ${front?'front ':''}${art}" aria-hidden="true"><img class="tee-print" loading="lazy" src="${asset(art)}" alt=""></span>`;
   }

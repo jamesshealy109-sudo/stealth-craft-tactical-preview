@@ -459,8 +459,7 @@ blockquote p+p { font-size:clamp(17px,1.25vw,22px); line-height:1.55; margin-top
   .build-heading h3 { font-size:21px }
 }
 
-/* Apparel. The print and blank tee stay separate so the full source art
-   is also available in the design viewer. */
+/* Apparel. The design viewer uses the original artwork for both products. */
 .apparel { padding-block:var(--pad); border-bottom:1px solid var(--stroke) }
 .apparel .eyebrow { color:var(--sand); font-size:13px; letter-spacing:.14em }
 .shirt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(24px,2.3vw,40px) }
@@ -475,13 +474,8 @@ blockquote p+p { font-size:clamp(17px,1.25vw,22px); line-height:1.55; margin-top
 .mors-vitam img.tee-print { width:47%; left:50%; top:22%; transform:translate(-48.5%,-28.7%) }
 .tee-scene.front { background-image:url(assets/photos/tee-front.webp) }
 .rifle-crest img.tee-print { width:16%; left:55%; top:19% }
-/* The first reference is a two-sided shirt photograph. Frame the back print. */
-.night-ops img.tee-print {
-  width:182%; left:-89%; top:-51%;
-  clip-path:polygon(64% 41%, 71% 41%, 72% 39%, 83% 39%, 83% 49%, 87.6% 54%, 87.6% 58%, 84% 58%, 87.6% 61%, 87.6% 73%, 64% 73%);
-  filter:contrast(1.26) brightness(.93); mix-blend-mode:lighten
-}
-.front.night-ops img.tee-print { width:194%; left:-4%; top:-50%; clip-path:inset(39% 60.5% 52% 30%) }
+.tee-scene.night-ops { background:none }
+.tee-scene img.tee-photo { width:100%; height:auto; max-height:none; aspect-ratio:1; object-fit:contain }
 .shirt-caption { display:flex; width:100%; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px }
 .shirt-caption strong { font:400 clamp(21px,1.67vw,30px)/1.17 var(--display); text-transform:uppercase }
 .shirt-caption .text-link { gap:6px; font-size:12px; letter-spacing:.075em }
