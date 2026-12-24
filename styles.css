@@ -470,7 +470,9 @@ blockquote p+p { font-size:clamp(17px,1.25vw,22px); line-height:1.55; margin-top
 .shirt-card { text-align:left; display:flex; flex-direction:column; gap:17px }
 .tee-scene { display:block; position:relative; width:100%; aspect-ratio:1; overflow:hidden; isolation:isolate; background:#111 url(assets/photos/tee-back.webp) center / cover no-repeat }
 .tee-scene img.tee-print { position:absolute; display:block; max-width:none; max-height:none; height:auto; aspect-ratio:auto; background:transparent; mix-blend-mode:screen }
-.mors-vitam img.tee-print { width:56%; left:22%; top:1% }
+/* Center the visible print between the sleeve seams. The art is heavier on
+   the left and has a 28.7% black margin above the stone arch. */
+.mors-vitam img.tee-print { width:47%; left:50%; top:22%; transform:translate(-48.5%,-28.7%) }
 .tee-scene.front { background-image:url(assets/photos/tee-front.webp) }
 .rifle-crest img.tee-print { width:16%; left:55%; top:19% }
 /* The first reference is a two-sided shirt photograph. Frame the back print. */
